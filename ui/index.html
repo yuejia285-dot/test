@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>人生伴侣 · 思维生长画布</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="mode-garden">
+  <!-- ===== 极简顶部导航（默认思维画布首页） ===== -->
+  <header class="garden-topbar" id="garden-topbar">
+    <div class="garden-topbar-inner">
+      <div class="garden-brand">
+        <div class="brand-mark brand-mark-sm" aria-hidden="true">伴</div>
+        <span class="garden-brand-name">人生伴侣</span>
+        <span class="garden-brand-sub">思维生长画布</span>
+        <span class="garden-offline-dot" id="garden-health-dot" title="本机离线直连 · 零外部依赖"></span>
+      </div>
+
+      <div class="garden-topbar-right">
+        <button type="button" class="btn-backstage-switch" id="btn-enter-backstage" title="查看与管理 M1 记忆账本、审批收件箱、编译预览与灾备重建">
+          <span>记忆土壤（后台）</span>
+          <span class="backstage-pending-dot hidden" id="backstage-pending-dot" title="有待审批记忆提案"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== 默认首屏：思维生长画布（Thought Garden） ===== -->
+  <main class="garden-shell" id="garden-shell">
+    <!-- 左侧：慢想收件箱 -->
+    <aside class="garden-inbox" id="garden-inbox" aria-label="慢想收件箱">
+      <div class="garden-inbox-head">
+        <span class="garden-inbox-title">慢想收件箱</span>
+        <span class="garden-unread-pill hidden" id="garden-unread-count">0</span>
+      </div>
+      <div class="garden-inbox-list" id="garden-inbox-list"></div>
+    </aside>
+
+    <!-- 主空间画布 -->
+    <div class="garden-workspace">
+      <!-- 极简投递箱（Drop-box） -->
+      <div class="garden-dropbox-wrap">
+        <div class="garden-dropbox">
+          <button type="button" class="btn-icon inbox-mobile-toggle" id="btn-toggle-inbox" title="展开慢想收件箱">☰</button>
+          <textarea
+            id="garden-seed-input"
+            class="garden-seed-input"
+            rows="1"
+            placeholder="把脑子里的一个念头、纠结或问题扔进来……"
+          ></textarea>
+          <div class="garden-dropbox-actions">
+            <button type="button" class="btn btn-primary garden-action-btn" id="btn-plant-sync">立刻发散</button>
+            <button type="button" class="btn btn-ghost garden-action-btn" id="btn-plant-async">放着慢想</button>
+            <div class="garden-settings-wrap">
+              <button type="button" class="btn-icon" id="btn-garden-settings" title="模型接入设置（Mock / OpenAI 兼容 / Ollama）" aria-label="模型设置">⚙</button>
+              <div class="garden-settings-popover hidden" id="garden-settings-popover">
+                <div class="gc-head">
+                  <strong>模型接入设置</strong>
+                  <button type="button" class="btn-icon" id="btn-gc-close" style="width:26px;height:26px;font-size:12px;">✕</button>
+                </div>
+                <label class="form-field">
+                  <span>推理来源</span>
+                  <select id="gc-provider" class="select select-sm">
+                    <option value="mock">Mock 离线体验</option>
+                    <option value="openai_compat">OpenAI 兼容 (magpie / DeepSeek / Qwen / GPT)</option>
+                    <option value="ollama">本机 Ollama</option>
+                  </select>
+                </label>
+                <label class="form-field">
+                  <span>模型名</span>
+                  <input type="text" id="gc-model" class="input" placeholder="mock-garden-v1" />
+                </label>
+                <label class="form-field">
+                  <span>Base URL（可选）</span>
+                  <input type="text" id="gc-base-url" class="input" placeholder="留空使用默认端点" />
+                </label>
+                <label class="form-field">
+                  <span>API Key 环境变量名</span>
+                  <input type="text" id="gc-api-key-env" class="input mono" value="OPENAI_API_KEY" placeholder="仅填环境变量名" />
+                </label>
+                <div class="gc-hint" id="gc-hint">离线内置体验引擎，断网也能瞬间发散。</div>
+                <div class="form-error hidden" id="gc-error"></div>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-gc-save" style="width:100%;">保存设置</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="garden-warning hidden" id="garden-warning" role="status"></div>
+      </div>
+
+      <!-- 自动排版思维图视口 -->
+      <div class="garden-viewport" id="garden-viewport">
+        <!-- 空画布欢迎态 -->
+        <div class="garden-empty" id="garden-empty">
+          <div class="garden-empty-title">给念头一点空间，看它自己长出分支。</div>
+          <p class="garden-empty-sub">左键点击任意卡片可展开全文；觉得有趣就「继续生长」，不想看就「折起」。</p>
+          <div class="garden-preset-row">
+            <button type="button" class="garden-preset-chip" data-seed-preset="副业暂停期间，能不能在 Upwork 花钱试水？">试试：副业暂停期间，能不能在 Upwork 花钱试水？</button>
+            <button type="button" class="garden-preset-chip" data-seed-preset="用摄影练习观察力">试试：用摄影练习观察力</button>
+          </div>
+        </div>
+
+        <!-- 自动排版画布舞台 -->
+        <div class="garden-stage hidden" id="garden-stage">
+          <svg class="garden-svg" id="garden-svg" aria-hidden="true"></svg>
+          <div class="garden-nodes" id="garden-nodes"></div>
+        </div>
+      </div>
+
+      <!-- 右下角极轻图例与缩放栏 -->
+      <div class="garden-hud">
+        <div class="garden-mini-legend" aria-hidden="true">
+          <span><i class="lg-dot lg-branch"></i>跨界分支</span>
+          <span><i class="lg-dot lg-friction"></i>盲区反驳</span>
+          <span><i class="lg-dot lg-memory"></i>记忆土壤(虚线)</span>
+        </div>
+        <div class="garden-zoom-bar">
+          <button type="button" class="zoom-btn" id="btn-zoom-out" title="缩小">－</button>
+          <span class="zoom-label mono" id="garden-zoom-label">100%</span>
+          <button type="button" class="zoom-btn" id="btn-zoom-in" title="放大">＋</button>
+          <button type="button" class="zoom-btn" id="btn-zoom-reset" title="重置视角">重置</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== 后台：M1 记忆土壤（默认隐藏，点击右上角「记忆土壤（后台）」进入） ===== -->
+  <div class="app-shell backstage-shell hidden" id="backstage-shell">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-exit-backstage">← 返回思维画布</button>
+          <div class="brand-text" style="margin-left:4px;">
+            <div class="brand-title">
+              <span>记忆土壤（后台管理）</span>
+              <span class="offline-pill" id="health-pill" title="零外部 CDN 依赖 · 本机离线可用">
+                <span class="status-dot" id="health-dot"></span>
+                <span id="health-label">离线直连</span>
+              </span>
+            </div>
+            <div class="brand-sub">M1 八维记忆账本、审批收件箱、编译预览与灾备重建</div>
+          </div>
+        </div>
+
+        <div class="kpi-strip" role="region" aria-label="核心状态指标">
+          <button type="button" class="kpi-card" data-jump="sovereignty" title="查看不可变事件流水与灾备重建">
+            <span class="kpi-label">events.jsonl 事件</span>
+            <span class="kpi-value mono" id="stat-events">--</span>
+          </button>
+          <button type="button" class="kpi-card kpi-active" data-jump="ledger" title="查看生效记忆">
+            <span class="kpi-label">ACTIVE 生效</span>
+            <span class="kpi-value mono" id="stat-active">--</span>
+          </button>
+          <button type="button" class="kpi-card kpi-occluded" data-jump="ledger-occluded" title="筛查遮挡暂停红线">
+            <span class="kpi-label">OCCLUDED 红线</span>
+            <span class="kpi-value mono" id="stat-occluded">--</span>
+          </button>
+          <button type="button" class="kpi-card kpi-pending" data-jump="proposals" title="前往写入审批收件箱">
+            <span class="kpi-label">PENDING 待审批</span>
+            <span class="kpi-value mono" id="stat-pending">--</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="tabbar" aria-label="后台管理视图切换">
+        <div class="tabbar-inner">
+          <button type="button" class="tab-btn active" data-view="ledger" id="tab-ledger">
+            <span>八维记忆账本</span>
+            <span class="tab-count" id="tab-count-ledger">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-view="proposals" id="tab-proposals">
+            <span>写入审批收件箱</span>
+            <span class="tab-count tab-count-pending" id="tab-count-proposals">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-view="compiler" id="tab-compiler">
+            <span>跨模型编译预览</span>
+          </button>
+          <button type="button" class="tab-btn" data-view="sovereignty" id="tab-sovereignty">
+            <span>数据主权与灾备重建</span>
+          </button>
+          <div class="tabbar-spacer"></div>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-global-refresh">刷新数据</button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="main-container">
+      <!-- 视图一：八维记忆账本与演化抽屉 -->
+      <section class="view-panel active" id="view-ledger" aria-labelledby="tab-ledger">
+        <div class="filter-bar card">
+          <div class="filter-row filter-row-primary">
+            <div class="search-wrap">
+              <span class="search-icon" aria-hidden="true">⌕</span>
+              <input
+                type="search"
+                id="filter-q"
+                class="input search-input"
+                placeholder="全文检索标题、陈述、原话锚点或 atom_id（支持中文短语 / FTS5）…"
+                autocomplete="off"
+              />
+            </div>
+            <label class="toggle-wrap" title="是否包含已废止 (SUPERSEDED) 的历史记忆">
+              <input type="checkbox" id="filter-superseded" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-text">显示已废止</span>
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-filters">重置筛选</button>
+          </div>
+
+          <div class="filter-row filter-row-selects">
+            <label class="select-field">
+              <span>八维空间 Namespace</span>
+              <select id="filter-namespace" class="select"></select>
+            </label>
+            <label class="select-field">
+              <span>语义类别 Modality</span>
+              <select id="filter-modality" class="select"></select>
+            </label>
+            <label class="select-field">
+              <span>证据来源 Reality</span>
+              <select id="filter-reality" class="select"></select>
+            </label>
+            <label class="select-field">
+              <span>时间状态 Temporal</span>
+              <select id="filter-temporal" class="select"></select>
+            </label>
+          </div>
+
+          <div class="legend-strip">
+            <span class="legend-title">语义图例：</span>
+            <span class="badge badge-anchor">核心原话锚点 ANCHOR</span>
+            <span class="badge badge-occluded">遮挡暂停红线 OCCLUDED</span>
+            <span class="badge badge-simulation">虚构模拟隔离 · 非真实经历</span>
+            <span class="badge badge-superseded">已废止 SUPERSEDED</span>
+            <span class="legend-spacer"></span>
+            <span class="result-summary mono" id="ledger-result-summary">共 0 条记忆</span>
+          </div>
+        </div>
+
+        <div class="atom-grid" id="atom-grid" aria-live="polite"></div>
+      </section>
+
+      <!-- 视图二：写入审批收件箱 -->
+      <section class="view-panel" id="view-proposals" aria-labelledby="tab-proposals">
+        <div class="section-header card">
+          <div>
+            <h2 class="section-title">写入审批收件箱（Write-Approval Gate）</h2>
+            <p class="section-desc">
+              Agent 提议的任何新增、修订或状态切换均先进入此待审队列，<strong>未经决策官明确批准绝不会写入生效账本</strong>。
+            </p>
+          </div>
+          <div class="section-actions">
+            <button type="button" class="btn btn-primary" id="btn-simulate-proposal">
+              模拟 Agent 提交一条待审记忆提案
+            </button>
+          </div>
+        </div>
+
+        <div class="proposal-banner hidden" id="proposal-banner" role="status"></div>
+
+        <div class="pill-filter-row" role="tablist" aria-label="审批单状态筛选">
+          <button type="button" class="pill-btn active" data-proposal-status="PENDING">
+            待审批 PENDING <span class="pill-count mono" id="pcount-PENDING">0</span>
+          </button>
+          <button type="button" class="pill-btn" data-proposal-status="APPROVED">
+            已批准 APPROVED <span class="pill-count mono" id="pcount-APPROVED">0</span>
+          </button>
+          <button type="button" class="pill-btn" data-proposal-status="REJECTED">
+            已驳回 REJECTED <span class="pill-count mono" id="pcount-REJECTED">0</span>
+          </button>
+          <button type="button" class="pill-btn" data-proposal-status="">
+            全部记录 <span class="pill-count mono" id="pcount-ALL">0</span>
+          </button>
+        </div>
+
+        <div class="proposal-list" id="proposal-list" aria-live="polite"></div>
+      </section>
+
+      <!-- 视图三：跨模型编译预览台 -->
+      <section class="view-panel" id="view-compiler" aria-labelledby="tab-compiler">
+        <div class="section-header card">
+          <div>
+            <h2 class="section-title">跨模型编译预览台（Memory Compiler）</h2>
+            <p class="section-desc">
+              同一份记忆账本实时编译为三档上下文投影：强推理全脉络、快模型 1,800 字预算快照、代码级硬闸门 JSON。
+            </p>
+          </div>
+          <div class="section-actions">
+            <button type="button" class="btn btn-ghost" id="btn-refresh-projection">刷新编译</button>
+            <button type="button" class="btn btn-ghost" id="btn-copy-projection">一键复制内容</button>
+            <button type="button" class="btn btn-primary" id="btn-export-projections">导出至 exports/ 目录</button>
+          </div>
+        </div>
+
+        <div class="tier-switcher" role="tablist" aria-label="编译档位选择">
+          <button type="button" class="tier-card active" data-tier="P-Full">
+            <div class="tier-name mono">P-Full</div>
+            <div class="tier-desc">强推理模型全脉络（含 IR 契约与完整演化字段）</div>
+          </button>
+          <button type="button" class="tier-card" data-tier="P-Flat">
+            <div class="tier-name mono">P-Flat</div>
+            <div class="tier-desc">快模型展平中文快照（严格 ≤ 1,800 字符预算）</div>
+          </button>
+          <button type="button" class="tier-card" data-tier="P-Guard">
+            <div class="tier-name mono">P-Guard</div>
+            <div class="tier-desc">代码闸门结构化 JSON（红线、限定与模拟隔离清单）</div>
+          </button>
+        </div>
+
+        <div class="projection-meta card" id="projection-meta">
+          <div class="meta-metrics">
+            <div class="meta-item">
+              <span class="meta-label">当前档位</span>
+              <span class="meta-val mono" id="proj-tier">P-Full</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">字符数</span>
+              <span class="meta-val mono" id="proj-chars">--</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">预估 Tokens</span>
+              <span class="meta-val mono" id="proj-tokens">--</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">纳入原子数</span>
+              <span class="meta-val mono" id="proj-included">--</span>
+            </div>
+          </div>
+
+          <div class="budget-meter hidden" id="flat-budget-meter">
+            <div class="budget-header">
+              <span>P-Flat 预算占用（上限 1,800 字符）</span>
+              <span class="mono" id="flat-budget-text">0 / 1,800 (0%)</span>
+            </div>
+            <div class="budget-track">
+              <div class="budget-fill" id="flat-budget-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="included-ids" id="proj-included-ids"></div>
+        </div>
+
+        <div class="export-result hidden" id="export-result" role="status"></div>
+
+        <div class="card code-panel">
+          <div class="code-panel-header">
+            <span class="mono" id="projection-panel-title">P-Full 编译输出</span>
+            <label class="inline-check hidden" id="wrap-pretty-toggle">
+              <input type="checkbox" id="chk-pretty-format" checked />
+              <span>人类可读排版</span>
+            </label>
+          </div>
+          <pre class="code-output mono" id="projection-content">加载中…</pre>
+        </div>
+      </section>
+
+      <!-- 视图四：数据主权与灾备重建 -->
+      <section class="view-panel" id="view-sovereignty" aria-labelledby="tab-sovereignty">
+        <div class="sovereignty-grid">
+          <div class="card sovereignty-hero">
+            <div class="sov-badge">唯一事实源 · Append-Only Sovereignty</div>
+            <h2 class="section-title">销毁 SQLite 并从 JSONL 重建全部索引</h2>
+            <p class="section-desc">
+              <code>events.jsonl</code> 与 <code>garden.jsonl</code> 是本机唯一不可变事实账本；<code>index.db</code>（SQLite + FTS5）仅是可随时丢弃的派生查询索引。点击下方按钮将<strong>物理删除 SQLite 文件</strong>，再完整重放重建全部记忆与思维图。
+            </p>
+            <div class="sov-paths">
+              <div class="sov-path-row">
+                <span class="sov-path-label">不可变账本</span>
+                <code class="sov-path-val" id="path-jsonl">--</code>
+              </div>
+              <div class="sov-path-row">
+                <span class="sov-path-label">可抛弃索引</span>
+                <code class="sov-path-val" id="path-db">--</code>
+              </div>
+            </div>
+            <div class="sov-cta">
+              <button type="button" class="btn btn-danger" id="btn-rebuild-index">
+                销毁 SQLite 并从 JSONL 重建全部索引
+              </button>
+              <span class="sov-hint">操作安全：仅重置派生索引，绝不改写不可变账本。</span>
+            </div>
+          </div>
+
+          <div class="card sovereignty-stats">
+            <h3 class="card-subtitle">当前账本与索引对账</h3>
+            <dl class="stat-dl">
+              <div><dt>累计事件</dt><dd class="mono" id="sov-events">--</dd></div>
+              <div><dt>原子总数</dt><dd class="mono" id="sov-atoms-total">--</dd></div>
+              <div><dt>ACTIVE 生效</dt><dd class="mono" id="sov-active">--</dd></div>
+              <div><dt>OCCLUDED 暂停</dt><dd class="mono" id="sov-occluded">--</dd></div>
+              <div><dt>SUPERSEDED 废止</dt><dd class="mono" id="sov-superseded">--</dd></div>
+              <div><dt>PENDING 待审</dt><dd class="mono" id="sov-pending">--</dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="rebuild-report hidden" id="rebuild-report" role="status"></div>
+
+        <div class="card events-card">
+          <div class="events-header">
+            <div>
+              <h3 class="card-subtitle">events.jsonl 最新不可变事件流水</h3>
+              <p class="muted-text">按时间倒序展示最近记录；点击任意行可展开完整 JSON 快照。</p>
+            </div>
+            <div class="events-controls">
+              <select id="events-limit" class="select select-sm" aria-label="事件显示条数">
+                <option value="20">最近 20 条</option>
+                <option value="50" selected>最近 50 条</option>
+                <option value="100">最近 100 条</option>
+                <option value="200">最近 200 条</option>
+              </select>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-events">刷新流水</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="events-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>事件类型</th>
+                  <th>目标原子</th>
+                  <th>操作人</th>
+                  <th>原因 / 摘要</th>
+                </tr>
+              </thead>
+              <tbody id="events-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 演化详情抽屉 -->
+  <div class="drawer-scrim hidden" id="drawer-scrim"></div>
+  <aside class="drawer hidden" id="atom-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-header">
+      <div class="drawer-header-main">
+        <div class="drawer-id mono" id="drawer-atom-id"></div>
+        <h2 class="drawer-title" id="drawer-title">记忆详情</h2>
+        <div class="drawer-badges" id="drawer-badges"></div>
+      </div>
+      <button type="button" class="btn-icon" id="btn-close-drawer" aria-label="关闭详情抽屉">✕</button>
+    </div>
+
+    <div class="drawer-actions" id="drawer-actions"></div>
+
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <!-- 通用弹窗 -->
+  <div class="modal-scrim hidden" id="modal-scrim">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modal-title">确认操作</h3>
+        <button type="button" class="btn-icon" id="btn-close-modal" aria-label="关闭弹窗">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Toast 提示栈 -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
